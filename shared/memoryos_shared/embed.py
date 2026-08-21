@@ -11,9 +11,12 @@ so the server can boot without torch installed if a lighter backend is selected.
 
 import hashlib
 import os
+from pathlib import Path
 from typing import Protocol
 
 import numpy as np
+
+from .locations import Locations, current
 
 DEFAULT_MODEL = os.environ.get(
     "MEMORYOS_EMBED_MODEL",
@@ -29,10 +32,14 @@ class Embedder(Protocol):
 
 
 class SentenceTransformersEmbedder:
-    def __init__(self, model_name: str = DEFAULT_MODEL):
+    def __init__(
+        self,
+        model_name: str = DEFAULT_MODEL,
+        cache_folder: Path | str | None = None,
+    ):
         from sentence_transformers import SentenceTransformer
 
-        self.model = SentenceTransformer(model_name)
+        self.model = SentenceTransformer(model_name, cache_folder=cache_folder)
         self.dim = self.model.get_sentence_embedding_dimension()
 
     def embed(self, texts: list[str]) -> list[list[float]]:
@@ -86,7 +93,7 @@ class DummyEmbedder:
 _embedder: Embedder | None = None
 
 
-def get_embedder() -> Embedder:
+def get_embedder(locations: Locations | None = None) -> Embedder:
     global _embedder
     if _embedder is None:
         backend = os.environ.get("MEMORYOS_EMBEDDER", "sentence-transformers").strip().lower()
@@ -95,5 +102,6 @@ def get_embedder() -> Embedder:
         elif backend == "dummy":
             _embedder = DummyEmbedder()
         else:
-            _embedder = SentenceTransformersEmbedder()
+            loc = locations or current()
+            _embedder = SentenceTransformersEmbedder(cache_folder=loc.model_cache)
     return _embedder

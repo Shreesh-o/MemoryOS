@@ -129,8 +129,12 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
-def init_db(db_path: str | Path, data_dir: str | Path | None = None) -> None:
-    conn = connect(db_path, data_dir)
+def init_db(locations=None) -> None:
+    if locations is None:
+        from .locations import current
+
+        locations = current()
+    conn = connect(locations.db_path, locations.data_dir)
     try:
         ensure_schema(conn)
     finally:

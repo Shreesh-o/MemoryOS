@@ -2,13 +2,14 @@ import json
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+from memoryos_shared.locations import configure, resolve
+
 from .categorize import suggest_tags
-from .config import CORS_ORIGINS, DATA_DIR, DEFAULT_TOP_K
+from .config import CORS_ORIGINS, DEFAULT_TOP_K
 from .db import get_db, init_db
 from .llm import LLMError, generate_answer, generation_ready, summarize_file
 from .relations import related_files
@@ -42,6 +43,7 @@ from .settings_store import (
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    configure(resolve())
     init_db()
     yield
 

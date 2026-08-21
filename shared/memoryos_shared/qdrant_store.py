@@ -3,7 +3,9 @@
 A single collection holds one point per SQLite chunk. Point ids equal the
 SQLite ``chunks.id``; payload carries metadata only (file_id, chunk_id, path,
 filename, position, page_number, section) with the chunk text fetched from
-SQLite — see docs/adr/0005-qdrant-and-hybrid-retrieval.md.
+SQLite — see docs/adr/0005-qdrant-and-hybrid-retrieval.md. The endpoint comes
+from the configured Locations (ADR-0010); the collection name remains a plain
+env-backed constant.
 """
 
 import os
@@ -12,13 +14,16 @@ from typing import Any
 import qdrant_client
 from qdrant_client.http import models as qm
 
-QDRANT_URL = os.environ.get("MEMORYOS_QDRANT_URL", "http://localhost:6333")
+from .locations import Locations, current
+
 QDRANT_COLLECTION = os.environ.get("MEMORYOS_QDRANT_COLLECTION", "memoryos_chunks")
 
 
 class QdrantStore:
     def __init__(self, url: str | None = None, collection: str | None = None):
-        self.client = qdrant_client.QdrantClient(url=url or QDRANT_URL, timeout=30)
+        self.client = qdrant_client.QdrantClient(
+            url=url or current().qdrant_url, timeout=30
+        )
         self.collection = collection or QDRANT_COLLECTION
 
     def ensure(self, dim: int) -> None:
@@ -66,8 +71,9 @@ class QdrantStore:
 _store: QdrantStore | None = None
 
 
-def get_store() -> QdrantStore:
+def get_store(locations: Locations | None = None) -> QdrantStore:
     global _store
     if _store is None:
-        _store = QdrantStore()
+        url = locations.qdrant_url if locations is not None else None
+        _store = QdrantStore(url=url)
     return _store

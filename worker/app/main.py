@@ -5,9 +5,9 @@ import queue
 import sys
 from pathlib import Path
 
+from memoryos_shared.locations import configure, current, resolve
 from memoryos_shared.schema import init_db
 
-from .config import DATA_DIR, DB_PATH
 from .db import get_db
 from .ingest import delete_file, ingest_file
 from .watch import (
@@ -70,7 +70,8 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    init_db(DB_PATH, DATA_DIR)
+    configure(resolve())
+    init_db(current())
 
     event_queue: queue.Queue = queue.Queue()
     observers: dict[str, object] = {}

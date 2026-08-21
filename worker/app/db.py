@@ -1,13 +1,13 @@
 import sqlite3
 from contextlib import contextmanager
 
+from memoryos_shared.locations import Locations, current
 from memoryos_shared.schema import connect as shared_connect
 
-from .config import DATA_DIR, DB_PATH
 
-
-def connect() -> sqlite3.Connection:
-    return shared_connect(DB_PATH, DATA_DIR)
+def connect(locations: Locations | None = None) -> sqlite3.Connection:
+    loc = locations or current()
+    return shared_connect(loc.db_path, loc.data_dir)
 
 
 @contextmanager

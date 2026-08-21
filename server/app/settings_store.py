@@ -1,19 +1,17 @@
 """Local settings storage for MemoryOS.
 
-The cloud API key lives in ``data/settings.json`` with 0600 permissions
-(docs/adr/0006-offline-retrieval-cloud-generation.md). It is never logged
-and never returned in full by any API response — reads expose the provider
-name and a masked tail only.
+The cloud API key lives in ``<data dir>/settings.json`` with 0600 permissions
+(docs/adr/0006-offline-retrieval-cloud-generation.md). The file's location
+comes from the configured Locations (docs/adr/0010); it is never logged and
+never returned in full by any API response — reads expose the provider name
+and a masked tail only.
 """
 
 import json
 import os
 import stat
-from pathlib import Path
 
-from .config import DATA_DIR
-
-SETTINGS_PATH = Path(os.environ.get("MEMORYOS_SETTINGS", DATA_DIR / "settings.json"))
+from memoryos_shared.locations import Locations, current
 
 DEFAULT_PROVIDER = "anthropic"
 
@@ -32,17 +30,22 @@ PROVIDERS: dict[str, dict[str, str]] = {
 }
 
 
+def _settings_path(locations: Locations | None = None):
+    return (locations or current()).settings_path
+
+
 def load_settings() -> dict:
     try:
-        return json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+        return json.loads(_settings_path().read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError, OSError):
         return {}
 
 
 def save_settings(settings: dict) -> None:
-    SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS_PATH.write_text(json.dumps(settings, indent=2), encoding="utf-8")
-    os.chmod(SETTINGS_PATH, stat.S_IRUSR | stat.S_IWUSR)
+    path = _settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
 
 
 def get_api_key() -> tuple[str, str] | None:
@@ -67,4 +70,4 @@ def clear_api_key() -> None:
     if settings:
         save_settings(settings)
         return
-    SETTINGS_PATH.unlink(missing_ok=True)
+    _settings_path().unlink(missing_ok=True)
