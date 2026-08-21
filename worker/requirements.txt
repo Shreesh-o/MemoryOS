@@ -1,0 +1,12 @@
+watchdog>=4.0
+PyMuPDF>=1.24
+pytesseract>=0.3.10
+Pillow>=10.0
+python-docx>=1.1
+python-pptx>=1.0
+openpyxl>=3.1
+-e ../shared
+
+# Optional: real embeddings (sentence-transformers + torch, ~2GB). Without it,
+# run with MEMORYOS_EMBEDDER=dummy for a network-free pipeline.
+# sentence-transformers>=3.0

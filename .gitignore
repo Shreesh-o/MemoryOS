@@ -1,0 +1,33 @@
+# --- Python ---
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments (multi-GB, never source)
+.venv/
+
+# --- Node / Next.js build artifacts ---
+node_modules/
+ui/.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# --- User data: personal indexed vault content, databases, secrets ---
+# Per ADR-0006 the cloud API key lives in data/settings.json — never commit.
+/data/
+
+# Local test vault used during validation (real personal files)
+/TEST-DATA/
+
+# --- OS junk ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Editor junk ---
+.idea/
+.vscode/
+*.swp
+*.swo

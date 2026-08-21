@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memoryos-shared"
+version = "0.1.0"
+description = "Shared database schema, embedders, and Qdrant store for MemoryOS"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "qdrant-client>=1.9",
+]
+
+[tool.setuptools]
+packages = ["memoryos_shared"]
