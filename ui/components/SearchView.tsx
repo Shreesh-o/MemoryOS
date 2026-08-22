@@ -23,7 +23,7 @@ function highlight(text: string, query: string) {
   const parts = text.split(re);
   return parts.map((part, i) =>
     re.test(part) ? (
-      <mark key={i} className="rounded-sm bg-violet-500/25 px-px text-violet-200">
+      <mark key={i} className="rounded-sm bg-accent/25 px-px text-background">
         {part}
       </mark>
     ) : (
@@ -36,7 +36,7 @@ function matchBadge(match: SearchResult["match"]) {
   switch (match) {
     case "both":
       return (
-        <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-400 ring-1 ring-inset ring-violet-500/30">
+        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent ring-1 ring-inset ring-accent/25">
           semantic + keyword
         </span>
       );
@@ -48,7 +48,7 @@ function matchBadge(match: SearchResult["match"]) {
       );
     case "keyword":
       return (
-        <span className="rounded-full bg-zinc-500/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-400 ring-1 ring-inset ring-zinc-600/40">
+        <span className="rounded-full bg-zinc-500/10 px-2 py-0.5 text-[10px] font-semibold text-muted ring-1 ring-inset ring-border-strong/40">
           keyword
         </span>
       );
@@ -100,24 +100,24 @@ export function SearchView({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="border-b border-zinc-800/80 px-8 py-5">
-        <div className="flex items-center gap-2 text-xs font-medium text-violet-400">
+      <header className="border-b border-border px-8 py-5">
+        <div className="flex items-center gap-2 text-xs font-medium text-accent">
           <SearchIcon className="h-3.5 w-3.5" />
           Hybrid retrieval
         </div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-100">
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
           Search
         </h1>
       </header>
 
-      <div className="space-y-3 border-b border-zinc-800/80 px-8 py-4">
-        <div className="flex items-center gap-3 rounded-2xl border border-zinc-700/80 bg-zinc-900/70 p-2 pl-4 transition-colors focus-within:border-violet-500/50">
-          <SearchIcon className="h-4 w-4 shrink-0 text-zinc-500" />
+      <div className="space-y-3 border-b border-border px-8 py-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-border-strong bg-surface p-2 pl-4 transition-colors focus-within:border-accent/50">
+          <SearchIcon className="h-4 w-4 shrink-0 text-muted" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search your vault…"
-            className="flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted focus:outline-none"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -128,8 +128,8 @@ export function SearchView({
                 onClick={() => setTypeFilter(f.id)}
                 className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   typeFilter === f.id
-                    ? "bg-zinc-800 text-zinc-100 ring-1 ring-inset ring-zinc-600"
-                    : "text-zinc-500 hover:text-zinc-300"
+                    ? "bg-surface-2 text-foreground ring-1 ring-inset ring-border-strong"
+                    : "text-muted hover:text-foreground"
                 }`}
               >
                 {f.label}
@@ -140,12 +140,12 @@ export function SearchView({
             onClick={() => setHybrid((h) => !h)}
             className={`flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-medium ring-1 ring-inset transition-colors ${
               hybrid
-                ? "bg-violet-500/10 text-violet-300 ring-violet-500/30"
-                : "text-zinc-500 ring-zinc-700 hover:text-zinc-300"
+                ? "bg-accent-soft text-accent ring-accent/25"
+                : "text-muted ring-border-strong hover:text-foreground"
             }`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${hybrid ? "bg-violet-400" : "bg-zinc-600"}`}
+              className={`h-1.5 w-1.5 rounded-full ${hybrid ? "bg-accent" : "bg-faint"}`}
             />
             {hybrid ? "Hybrid · semantic + keyword" : "Keyword only"}
           </button>
@@ -153,12 +153,12 @@ export function SearchView({
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto px-8 py-5">
-        <div className="text-xs text-zinc-500">
+        <div className="text-xs text-muted">
           {results.length} result{results.length === 1 ? "" : "s"}
           {debounced.trim() && (
             <>
               {" "}
-              for <span className="font-medium text-zinc-300">"{debounced}"</span>
+              for <span className="font-medium text-foreground">"{debounced}"</span>
             </>
           )}
         </div>
@@ -170,13 +170,13 @@ export function SearchView({
         )}
 
         {search.loading && !search.data && (
-          <div className="py-10 text-center text-sm text-zinc-500">
+          <div className="py-10 text-center text-sm text-muted">
             Searching your vault…
           </div>
         )}
 
         {!search.loading && !search.error && results.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm text-zinc-500">
+          <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted">
             No matches. Try different words or check that the server is running.
           </div>
         )}
@@ -197,39 +197,39 @@ export function SearchView({
                   folder: r.folder,
                 })
               }
-              className="group w-full rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 text-left transition-colors hover:border-violet-500/40 hover:bg-zinc-900/80"
+              className="group w-full rounded-2xl border border-border bg-surface p-4 text-left transition-colors hover:border-accent/40 hover:bg-surface-2/80"
             >
               <div className="flex items-center gap-2.5">
                 <FileTypeBadge type={file.type} />
-                <span className="truncate text-sm font-medium text-zinc-100">
+                <span className="truncate text-sm font-medium text-foreground">
                   {r.filename || file.name}
                 </span>
                 <span
-                  className="hidden max-w-[16rem] truncate text-xs text-zinc-500 sm:inline"
+                  className="hidden max-w-[16rem] truncate text-xs text-muted sm:inline"
                   title={r.folder}
                 >
                   {r.folder}
                 </span>
-                <span className="ml-auto shrink-0 font-mono text-[11px] text-zinc-500">
+                <span className="ml-auto shrink-0 font-mono text-[11px] text-muted">
                   {r.location}
                 </span>
               </div>
               <div className="mt-2.5 flex items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <div className="h-1 w-16 overflow-hidden rounded-full bg-zinc-800">
+                  <div className="h-1 w-16 overflow-hidden rounded-full bg-surface-2">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-violet-500 to-indigo-400"
+                      className="h-full rounded-full bg-gradient-to-r from-accent to-accent-strong"
                       style={{ width: `${r.relevance}%` }}
                     />
                   </div>
-                  <span className="font-mono text-[11px] text-zinc-400">
+                  <span className="font-mono text-[11px] text-muted">
                     {r.relevance}%
                   </span>
                 </div>
                 {matchBadge(r.match)}
-                <ChevronRightIcon className="ml-auto h-4 w-4 text-zinc-600 transition-colors group-hover:text-violet-400" />
+                <ChevronRightIcon className="ml-auto h-4 w-4 text-faint transition-colors group-hover:text-accent" />
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+              <p className="mt-2 text-sm leading-relaxed text-muted">
                 {highlight(r.snippet, debounced)}
               </p>
               {file.tags.length > 0 && (

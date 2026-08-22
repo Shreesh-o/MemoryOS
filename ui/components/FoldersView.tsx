@@ -36,27 +36,27 @@ export function FoldersView() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="border-b border-zinc-800/80 px-8 py-5">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+      <header className="border-b border-border px-8 py-5">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Connected folders
         </h1>
-        <p className="mt-1 text-sm text-zinc-500">
+        <p className="mt-1 text-sm text-muted">
           Folders the worker watches and brings into your vault.
         </p>
         <div className="mt-4 flex max-w-lg items-center gap-3">
-          <div className="flex flex-1 items-center gap-2 rounded-xl bg-zinc-900/70 p-3 ring-1 ring-inset ring-zinc-800">
-            <span className="text-[11px] text-zinc-500">total</span>
-            <span className="font-mono text-sm font-semibold text-zinc-100">
+          <div className="flex flex-1 items-center gap-2 rounded-xl bg-surface p-3 ring-1 ring-inset ring-border">
+            <span className="text-[11px] text-muted">total</span>
+            <span className="font-mono text-sm font-semibold text-foreground">
               {totalFiles.toLocaleString()}
             </span>
-            <span className="text-[11px] text-zinc-500">files</span>
+            <span className="text-[11px] text-muted">files</span>
           </div>
-          <div className="flex flex-1 items-center gap-2 rounded-xl bg-zinc-900/70 p-3 ring-1 ring-inset ring-zinc-800">
-            <span className="text-[11px] text-zinc-500">total</span>
-            <span className="font-mono text-sm font-semibold text-zinc-100">
+          <div className="flex flex-1 items-center gap-2 rounded-xl bg-surface p-3 ring-1 ring-inset ring-border">
+            <span className="text-[11px] text-muted">total</span>
+            <span className="font-mono text-sm font-semibold text-foreground">
               {totalChunks.toLocaleString()}
             </span>
-            <span className="text-[11px] text-zinc-500">chunks</span>
+            <span className="text-[11px] text-muted">chunks</span>
           </div>
           {busy && (
             <div className="flex flex-1 items-center gap-2 rounded-xl bg-amber-500/10 p-3 text-amber-400 ring-1 ring-inset ring-amber-500/30">
@@ -81,7 +81,7 @@ export function FoldersView() {
         )}
 
         {folders.loading && !folders.data && (
-          <div className="py-10 text-center text-sm text-zinc-500">
+          <div className="py-10 text-center text-sm text-muted">
             Loading connected folders…
           </div>
         )}
@@ -89,25 +89,25 @@ export function FoldersView() {
         {(folders.data ?? []).map((f) => (
           <div
             key={f.id}
-            className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4"
+            className="rounded-2xl border border-border bg-surface p-4"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300 ring-1 ring-inset ring-zinc-700/60">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-foreground ring-1 ring-inset ring-border-strong">
                 <FolderIcon className="h-4.5 w-4.5" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="truncate font-mono text-sm font-medium text-zinc-100">
+                  <span className="truncate font-mono text-sm font-medium text-foreground">
                     {f.path}
                   </span>
                   <StatusPill status={f.status} />
                 </div>
-                <div className="mt-0.5 text-[11px] text-zinc-500">
+                <div className="mt-0.5 text-[11px] text-muted">
                   {f.fileCount} files · {f.chunkCount.toLocaleString()} chunks ·
                   last indexed {f.lastIndexed}
                 </div>
               </div>
-              <span className="shrink-0 font-mono text-xs text-zinc-400">
+              <span className="shrink-0 font-mono text-xs text-muted">
                 {f.indexProgress}%
               </span>
             </div>
@@ -116,9 +116,9 @@ export function FoldersView() {
         ))}
 
         {adding ? (
-          <div className="rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/40 p-4">
+          <div className="rounded-2xl border border-dashed border-border-strong bg-surface p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-foreground">
                 <PlusIcon className="h-4.5 w-4.5" />
               </div>
               <input
@@ -127,30 +127,30 @@ export function FoldersView() {
                 onChange={(e) => setPath(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void connect()}
                 placeholder="~/Documents/Projects"
-                className="flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500/50 focus:outline-none"
+                className="flex-1 rounded-lg border border-border-strong bg-surface px-3 py-2 font-mono text-sm text-foreground placeholder:text-faint focus:border-accent/50 focus:outline-none"
               />
               <button
                 onClick={() => void connect()}
                 disabled={!path.trim() || connecting}
-                className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-violet-500 disabled:bg-zinc-800 disabled:text-zinc-600"
+                className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-fg transition-colors hover:bg-accent-strong disabled:bg-surface-2 disabled:text-faint"
               >
                 {connecting ? "Connecting…" : "Connect"}
               </button>
               <button
                 onClick={() => setAdding(false)}
-                className="rounded-lg p-2 text-zinc-500 hover:text-zinc-300"
+                className="rounded-lg p-2 text-muted hover:text-foreground"
               >
                 <XIcon className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-2 text-[11px] text-zinc-600">
+            <p className="mt-2 text-[11px] text-faint">
               The worker will scan this path and start ingesting on save.
             </p>
           </div>
         ) : (
           <button
             onClick={() => setAdding(true)}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-700 p-4 text-sm font-medium text-zinc-400 transition-colors hover:border-violet-500/40 hover:text-violet-300"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border-strong p-4 text-sm font-medium text-muted transition-colors hover:border-accent/40 hover:text-accent"
           >
             <PlusIcon className="h-4 w-4" />
             Connect another folder

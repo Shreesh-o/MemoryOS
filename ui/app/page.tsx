@@ -15,7 +15,7 @@ export default function Home() {
   const [source, setSource] = useState<Citation | null>(null);
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-zinc-950 text-zinc-100">
+    <div className="flex h-full w-full overflow-hidden bg-background text-foreground">
       <Sidebar view={view} onNavigate={setView} />
       <main className="flex min-w-0 flex-1">
         {view === "ask" && (

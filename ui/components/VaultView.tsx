@@ -12,14 +12,19 @@ import {
   suggestTags,
 } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { FileTypeBadge, resolveTags, StatusPill, TagChip } from "@/components/ui";
 import {
-  CheckIcon,
+  EmptyState,
+  FileTypeBadge,
+  resolveTags,
+  StatusPill,
+  SuggestionChip,
+  TagChip,
+} from "@/components/ui";
+import {
   ChevronRightIcon,
   PlusIcon,
   SearchIcon,
   SparklesIcon,
-  XIcon,
 } from "@/components/icons";
 
 const statusFilters: (IndexStatus | "all")[] = [
@@ -128,41 +133,41 @@ export function VaultView({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="border-b border-zinc-800/80 px-8 py-5">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+      <header className="border-b border-border px-8 py-5">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Vault
         </h1>
-        <p className="mt-1 text-sm text-zinc-500">
+        <p className="mt-1 text-sm text-muted">
           Every chunk your questions can draw on.
         </p>
         <div className="mt-4 grid max-w-lg grid-cols-3 gap-3">
-          <div className="rounded-xl bg-zinc-900/70 p-3 ring-1 ring-inset ring-zinc-800">
-            <div className="text-lg font-semibold text-zinc-100">
+          <div className="rounded-xl bg-surface p-3 ring-1 ring-inset ring-border">
+            <div className="text-lg font-semibold text-foreground">
               {files.data?.length ?? "…"}
             </div>
-            <div className="text-[11px] text-zinc-500">files</div>
+            <div className="text-[11px] text-muted">files</div>
           </div>
-          <div className="rounded-xl bg-zinc-900/70 p-3 ring-1 ring-inset ring-zinc-800">
-            <div className="text-lg font-semibold text-zinc-100">{indexedCount}</div>
-            <div className="text-[11px] text-zinc-500">indexed</div>
+          <div className="rounded-xl bg-surface p-3 ring-1 ring-inset ring-border">
+            <div className="text-lg font-semibold text-foreground">{indexedCount}</div>
+            <div className="text-[11px] text-muted">indexed</div>
           </div>
-          <div className="rounded-xl bg-zinc-900/70 p-3 ring-1 ring-inset ring-zinc-800">
-            <div className="text-lg font-semibold text-zinc-100">
+          <div className="rounded-xl bg-surface p-3 ring-1 ring-inset ring-border">
+            <div className="text-lg font-semibold text-foreground">
               {chunkTotal.toLocaleString()}
             </div>
-            <div className="text-[11px] text-zinc-500">chunks</div>
+            <div className="text-[11px] text-muted">chunks</div>
           </div>
         </div>
       </header>
 
-      <div className="space-y-3 border-b border-zinc-800/80 px-8 py-4">
-        <div className="flex items-center gap-3 rounded-2xl border border-zinc-700/80 bg-zinc-900/70 p-2 pl-4 transition-colors focus-within:border-violet-500/50">
-          <SearchIcon className="h-4 w-4 shrink-0 text-zinc-500" />
+      <div className="space-y-3 border-b border-border px-8 py-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-border-strong bg-surface p-2 pl-4 transition-colors focus-within:border-accent/50">
+          <SearchIcon className="h-4 w-4 shrink-0 text-muted" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter by name, path or tag…"
-            className="flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted focus:outline-none"
           />
         </div>
         <div className="flex items-center gap-1.5">
@@ -172,8 +177,8 @@ export function VaultView({
               onClick={() => setStatus(s)}
               className={`rounded-full px-2.5 py-1 text-[11px] font-medium capitalize transition-colors ${
                 status === s
-                  ? "bg-zinc-800 text-zinc-100 ring-1 ring-inset ring-zinc-600"
-                  : "text-zinc-500 hover:text-zinc-300"
+                  ? "bg-surface-2 text-foreground ring-1 ring-inset ring-border-strong"
+                  : "text-muted hover:text-foreground"
               }`}
             >
               {s === "all" ? "All" : s}
@@ -182,7 +187,7 @@ export function VaultView({
           <button
             onClick={runSuggest}
             disabled={suggesting}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-violet-500/40 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-300 transition-colors hover:bg-violet-500/20 disabled:opacity-50"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3 py-1 text-[11px] font-medium text-accent transition-colors hover:bg-accent-strong/20 disabled:opacity-50"
             title="Offline: clusters your file embeddings and proposes tags for review"
           >
             <SparklesIcon className="h-3 w-3" />
@@ -204,15 +209,16 @@ export function VaultView({
         )}
 
         {files.loading && !files.data && (
-          <div className="py-10 text-center text-sm text-zinc-500">
+          <div className="py-10 text-center text-sm text-muted">
             Loading your vault…
           </div>
         )}
 
         {!files.loading && !files.error && visible.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-zinc-800 p-10 text-center text-sm text-zinc-500">
-            Nothing matches that filter.
-          </div>
+          <EmptyState
+            title="Nothing matches that filter."
+            className="border-0 shadow-none"
+          />
         )}
 
         <div className="space-y-2">
@@ -221,7 +227,7 @@ export function VaultView({
             return (
               <div
                 key={f.id}
-                className="group w-full rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5 transition-colors hover:border-violet-500/40 hover:bg-zinc-900/80"
+                className="group w-full rounded-xl border border-border bg-surface p-3.5 transition-colors hover:border-accent/40 hover:bg-surface-2/80"
               >
                 <button
                   onClick={() =>
@@ -238,16 +244,16 @@ export function VaultView({
                   <FileTypeBadge type={f.type} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-sm font-medium text-zinc-100">
+                      <span className="truncate text-sm font-medium text-foreground">
                         {f.name}
                       </span>
                       <StatusPill status={f.status} />
                     </div>
-                    <div className="mt-0.5 truncate text-xs text-zinc-500">
+                    <div className="mt-0.5 truncate text-xs text-muted">
                       {f.path}
-                      <span className="text-zinc-700"> · </span>
+                      <span className="text-faint"> · </span>
                       {f.modified}
-                      <span className="text-zinc-700"> · </span>
+                      <span className="text-faint"> · </span>
                       {f.size}
                     </div>
                     {f.statusReason && f.status !== "indexed" && (
@@ -257,10 +263,10 @@ export function VaultView({
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-3 self-center">
-                    <span className="font-mono text-[11px] text-zinc-500">
+                    <span className="font-mono text-[11px] text-muted">
                       {f.chunks} chunks
                     </span>
-                    <ChevronRightIcon className="h-4 w-4 text-zinc-600 transition-colors group-hover:text-violet-400" />
+                    <ChevronRightIcon className="h-4 w-4 text-faint transition-colors group-hover:text-accent" />
                   </div>
                 </button>
 
@@ -269,31 +275,17 @@ export function VaultView({
                     <TagChip key={t.id} tag={t} />
                   ))}
                   {(suggestionsByFile.get(f.id) ?? []).map((s) => (
-                    <span
+                    <SuggestionChip
                       key={s.tagId}
-                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-violet-500/40 bg-violet-500/5 px-2 py-0.5 text-[11px] text-violet-300"
+                      name={s.name}
                       title={
                         s.reason === "cluster"
                           ? "Suggested: similar files cluster around this topic"
                           : "Suggested: similar to a file you tagged yourself"
                       }
-                    >
-                      #{s.name}
-                      <button
-                        onClick={() => void accept(f.id, s.tagId)}
-                        className="rounded p-0.5 text-violet-400 transition-colors hover:bg-violet-500/20 hover:text-emerald-300"
-                        aria-label={`Accept tag ${s.name}`}
-                      >
-                        <CheckIcon className="h-3 w-3" />
-                      </button>
-                      <button
-                        onClick={() => void dismiss(f.id, s.tagId)}
-                        className="rounded p-0.5 text-violet-400 transition-colors hover:bg-violet-500/20 hover:text-red-300"
-                        aria-label={`Dismiss tag ${s.name}`}
-                      >
-                        <XIcon className="h-3 w-3" />
-                      </button>
-                    </span>
+                      onAccept={() => void accept(f.id, s.tagId)}
+                      onDismiss={() => void dismiss(f.id, s.tagId)}
+                    />
                   ))}
                   {taggingFor === f.id ? (
                     <span className="flex items-center gap-1.5">
@@ -309,11 +301,11 @@ export function VaultView({
                           }
                         }}
                         placeholder="tag name"
-                        className="w-28 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500/50 focus:outline-none"
+                        className="w-28 rounded-full border border-border-strong bg-surface px-2.5 py-0.5 text-[11px] text-foreground placeholder:text-faint focus:border-accent/50 focus:outline-none"
                       />
                       <button
                         onClick={() => void addTag(f.id)}
-                        className="rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors hover:bg-violet-500"
+                        className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-fg transition-colors hover:bg-accent-strong"
                       >
                         Save
                       </button>
@@ -324,7 +316,7 @@ export function VaultView({
                         setTaggingFor(f.id);
                         setTagDraft("");
                       }}
-                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-zinc-700 px-2 py-0.5 text-[11px] text-zinc-500 transition-colors hover:border-violet-500/40 hover:text-violet-300"
+                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-border-strong px-2 py-0.5 text-[11px] text-muted transition-colors hover:border-accent/40 hover:text-accent"
                     >
                       <PlusIcon className="h-2.5 w-2.5" />
                       tag

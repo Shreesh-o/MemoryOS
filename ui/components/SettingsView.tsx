@@ -57,11 +57,11 @@ export function SettingsView() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="border-b border-zinc-800/80 px-8 py-5">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+      <header className="border-b border-border px-8 py-5">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Settings
         </h1>
-        <p className="mt-1 text-sm text-zinc-500">
+        <p className="mt-1 text-sm text-muted">
           Search, linking, and tagging run entirely on this machine. Only
           generated answers and summaries use the cloud.
         </p>
@@ -73,7 +73,7 @@ export function SettingsView() {
             className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm ${
               info?.generationReady
                 ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-300"
-                : "border-zinc-800 bg-zinc-900/50 text-zinc-400"
+                : "border-border bg-surface text-muted"
             }`}
           >
             <KeyIcon className="h-4 w-4 shrink-0" />
@@ -84,11 +84,11 @@ export function SettingsView() {
                 : "Generation disabled — no API key stored. Search still works fully offline."}
           </div>
 
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
-            <h2 className="text-sm font-semibold text-zinc-100">
+          <section className="rounded-2xl border border-border bg-surface p-5">
+            <h2 className="text-sm font-semibold text-foreground">
               Cloud provider
             </h2>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-muted">
               Your key is stored only in a local settings file on this machine
               (data/settings.json, permission 0600). It is sent nowhere except
               the provider&apos;s API, and is never logged or returned by the
@@ -101,9 +101,9 @@ export function SettingsView() {
                   key={p.id}
                   className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-colors ${
                     provider === p.id
-                      ? "border-violet-500/50 bg-violet-500/5 text-zinc-100"
-                      : "border-zinc-800 text-zinc-400"
-                  } ${p.available ? "cursor-pointer hover:border-zinc-700" : "cursor-not-allowed opacity-50"}`}
+                      ? "border-accent/50 bg-accent-soft text-foreground"
+                      : "border-border text-muted"
+                  } ${p.available ? "cursor-pointer hover:border-border-strong" : "cursor-not-allowed opacity-50"}`}
                 >
                   <input
                     type="radio"
@@ -111,11 +111,11 @@ export function SettingsView() {
                     checked={provider === p.id}
                     disabled={!p.available}
                     onChange={() => setProvider(p.id)}
-                    className="accent-violet-500"
+                    className="accent-accent"
                   />
                   <span className="flex-1">{p.label}</span>
                   {!p.available && (
-                    <span className="text-[10px] uppercase tracking-wide text-zinc-600">
+                    <span className="text-[10px] uppercase tracking-wide text-faint">
                       coming soon
                     </span>
                   )}
@@ -124,7 +124,7 @@ export function SettingsView() {
             </div>
 
             <div className="mt-4">
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted">
                 API key
               </label>
               <div className="flex items-center gap-2">
@@ -136,12 +136,12 @@ export function SettingsView() {
                   placeholder={
                     info?.hasApiKey ? `Stored: ${info.maskedKey}` : "sk-ant-…"
                   }
-                  className="flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500/50 focus:outline-none"
+                  className="flex-1 rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-faint focus:border-accent/50 focus:outline-none"
                 />
                 <button
                   onClick={submit}
                   disabled={!keyDraft.trim() || busy}
-                  className="rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600"
+                  className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-strong disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint"
                 >
                   {busy ? "Saving…" : "Save key"}
                 </button>
@@ -150,7 +150,7 @@ export function SettingsView() {
                 <button
                   onClick={remove}
                   disabled={busy}
-                  className="mt-2 text-xs text-zinc-500 underline-offset-2 transition-colors hover:text-red-300 hover:underline"
+                  className="mt-2 text-xs text-muted underline-offset-2 transition-colors hover:text-red-300 hover:underline"
                 >
                   Remove stored key
                 </button>
@@ -171,17 +171,17 @@ export function SettingsView() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 text-xs leading-relaxed text-zinc-500">
-            <h2 className="mb-1.5 text-sm font-semibold text-zinc-300">
+          <section className="rounded-2xl border border-border bg-surface p-5 text-xs leading-relaxed text-muted">
+            <h2 className="mb-1.5 text-sm font-semibold text-foreground">
               What runs where
             </h2>
             <p>
-              <span className="text-zinc-300">Offline, always:</span> file
+              <span className="text-foreground">Offline, always:</span> file
               reading, OCR, keyword + semantic search, file linking, and tag
               suggestions — no internet, no key.
             </p>
             <p className="mt-1.5">
-              <span className="text-zinc-300">Cloud, key required:</span> chat
+              <span className="text-foreground">Cloud, key required:</span> chat
               answers and file summaries, sent only to{" "}
               {info?.provider ?? "the provider"} with your key.
             </p>

@@ -4,7 +4,13 @@ import { useState } from "react";
 import type { Citation, FileSummary, RelationKind, View } from "@/lib/types";
 import { fetchFiles, fetchRelated, fetchTags, summarizeFile } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { FileTypeBadge, resolveTags, TagChip } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import {
+  EmptyState,
+  FileTypeBadge,
+  resolveTags,
+  TagChip,
+} from "@/components/ui";
 import {
   AlertIcon,
   FileIcon,
@@ -74,24 +80,24 @@ export function SourceDrawer({
 
   return (
     <aside
-      className={`shrink-0 border-l border-zinc-800/80 bg-zinc-900/40 transition-[width] duration-300 ${
+      className={`shrink-0 border-l border-border bg-surface transition-[width] duration-300 ${
         citation ? "w-[22rem]" : "w-0 overflow-hidden border-l-0"
       }`}
     >
       {citation && (
         <div className="flex h-full flex-col">
-          <div className="flex items-start justify-between border-b border-zinc-800/80 px-5 py-4">
+          <div className="flex items-start justify-between border-b border-border px-5 py-4">
             <div>
-              <div className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+              <div className="text-xs font-medium uppercase tracking-wide text-muted">
                 Source
               </div>
-              <h2 className="mt-1 flex items-center gap-2 text-sm font-semibold text-zinc-100">
-                <FileIcon className="h-4 w-4 text-violet-400" />
+              <h2 className="mt-1 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <FileIcon className="h-4 w-4 text-accent" />
                 <span className="truncate">{citation.file}</span>
               </h2>
               {citation.folder && (
                 <div
-                  className="mt-0.5 truncate text-[11px] text-zinc-500"
+                  className="mt-0.5 truncate text-[11px] text-muted"
                   title={citation.folder}
                 >
                   {citation.folder}
@@ -100,7 +106,7 @@ export function SourceDrawer({
             </div>
             <button
               onClick={onClose}
-              className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+              className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
             >
               <XIcon className="h-4 w-4" />
             </button>
@@ -109,16 +115,16 @@ export function SourceDrawer({
           <div className="flex-1 overflow-y-auto px-5 py-4">
             <div className="flex items-center gap-2">
               {file && <FileTypeBadge type={file.type} />}
-              <span className="truncate font-mono text-[11px] text-zinc-500">
+              <span className="truncate font-mono text-[11px] text-muted">
                 {citation.location}
               </span>
             </div>
 
             <div className="mt-4">
-              <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+              <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted">
                 Cited chunk
               </div>
-              <blockquote className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-3.5 text-sm leading-relaxed text-zinc-200">
+              <blockquote className="rounded-xl border border-accent/35 bg-accent-soft p-3.5 text-sm leading-relaxed text-foreground">
                 {citation.excerpt}
               </blockquote>
             </div>
@@ -126,34 +132,34 @@ export function SourceDrawer({
             {file && (
               <>
                 <div className="mt-4">
-                  <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+                  <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted">
                     File metadata
                   </div>
                   <dl className="space-y-1.5 text-xs">
                     <div className="flex justify-between gap-4">
-                      <dt className="text-zinc-500">Path</dt>
-                      <dd className="truncate text-right font-mono text-zinc-300">
+                      <dt className="text-muted">Path</dt>
+                      <dd className="truncate text-right font-mono text-foreground">
                         {file.path}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-zinc-500">Size</dt>
-                      <dd className="font-mono text-zinc-300">{file.size}</dd>
+                      <dt className="text-muted">Size</dt>
+                      <dd className="font-mono text-foreground">{file.size}</dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-zinc-500">Modified</dt>
-                      <dd className="text-zinc-300">{file.modified}</dd>
+                      <dt className="text-muted">Modified</dt>
+                      <dd className="text-foreground">{file.modified}</dd>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <dt className="text-zinc-500">Chunks</dt>
-                      <dd className="font-mono text-zinc-300">{file.chunks}</dd>
+                      <dt className="text-muted">Chunks</dt>
+                      <dd className="font-mono text-foreground">{file.chunks}</dd>
                     </div>
                   </dl>
                 </div>
 
                 {file.tags.length > 0 && (
                   <div className="mt-4">
-                    <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+                    <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-muted">
                       Tags
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -165,17 +171,18 @@ export function SourceDrawer({
                 )}
 
                 <div className="mt-4">
-                  <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-                    Summarize
+                  <div className="mb-1.5 font-mono text-[10px] uppercase tracking-widest text-faint">
+                    summarize
                   </div>
-                  <button
+                  <Button
+                    variant="accent-outline"
+                    size="sm"
                     onClick={runSummary}
                     disabled={summarizing}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/40 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-300 transition-colors hover:bg-violet-500/20 disabled:opacity-50"
                   >
                     <SparklesIcon className="h-3 w-3" />
                     {summarizing ? "Summarizing…" : "Summarize this file"}
-                  </button>
+                  </Button>
                   {summaryError && (
                     <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-xs text-red-300">
                       <AlertIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -194,7 +201,7 @@ export function SourceDrawer({
                     </div>
                   )}
                   {summary?.summary && (
-                    <div className="mt-2 whitespace-pre-wrap rounded-xl border border-zinc-800 bg-zinc-900/70 p-3 text-xs leading-relaxed text-zinc-200">
+                    <div className="mt-2 whitespace-pre-wrap rounded-xl border border-border bg-surface p-3 text-xs leading-relaxed text-foreground">
                       {summary.summary}
                     </div>
                   )}
@@ -202,33 +209,36 @@ export function SourceDrawer({
               </>
             )}
 
-            <div className="mt-5 border-t border-zinc-800/80 pt-4">
-              <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+            <div className="mt-5 border-t border-border pt-4">
+              <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-faint">
                 <LinkIcon className="h-3.5 w-3.5" />
-                Related documents
+                related
               </div>
               {(related.data ?? []).length > 0 ? (
-                <div className="space-y-1.5">
+                <div className="overflow-hidden rounded-lg border border-border divide-y divide-border">
                   {(related.data ?? []).map((r) => (
                     <button
                       key={r.fileId}
                       onClick={() => openRelated(r.fileId)}
-                      className="flex w-full items-center gap-2 rounded-lg bg-zinc-800/40 px-2.5 py-1.5 text-left transition-colors hover:bg-zinc-800"
+                      className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-surface-2"
                     >
                       <FileTypeBadge type={r.fileType} />
-                      <span className="truncate text-xs text-zinc-300">
+                      <span className="truncate text-xs text-foreground">
                         {r.name}
                       </span>
-                      <span className="ml-auto shrink-0 text-[10px] text-zinc-600">
+                      <span className="ml-auto shrink-0 font-mono text-[9px] text-faint">
                         {r.relations.map((rel) => relationLabel[rel]).join(" · ")}
                       </span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-zinc-600">
-                  No links, shared tags, or co-occurring searches yet.
-                </p>
+                <EmptyState
+                  mono
+                  title="// no relations yet"
+                  hint="Links, shared tags, and co-occurring searches will land here."
+                  className="px-2.5 py-3 text-left"
+                />
               )}
             </div>
           </div>
