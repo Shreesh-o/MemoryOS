@@ -68,17 +68,44 @@ def full_scan(root: str, event_queue: queue.Queue) -> None:
             event_queue.put(("ingest", path))
 
 
-def prune_deleted(root: str, event_queue: queue.Queue) -> None:
+def mark_missing_files_stale(folder: str) -> None:
+    """Files of this folder missing on disk become 'stale', never deleted.
+
+    Ordinary watchdog-visible deletions still delete (VaultHandler); this
+    catches everything a scan can see — including files absent after a
+    folder root was re-pointed, which ADR-0011 keeps recoverable.
+    """
+    from memoryos_shared.vault_layout import resolve_path
+
     from .db import get_db
 
-    root = str(Path(root).resolve())
     with get_db() as conn:
+        row = conn.execute(
+            "SELECT id, path FROM connected_folders WHERE path = ?", (folder,)
+        ).fetchone()
+        if row is None:
+            return
+        folder_id, root = row["id"], row["path"]
         rows = conn.execute(
-            "SELECT path FROM files WHERE path LIKE ? || '%'", (root,)
+            "SELECT id, relative_path FROM files "
+            "WHERE folder_id = ? AND index_status = 'indexed'",
+            (folder_id,),
         ).fetchall()
-    for row in rows:
-        if not os.path.exists(row["path"]):
-            event_queue.put(("delete", row["path"]))
+    stale = [
+        file_id
+        for file_id, rel in ((r["id"], r["relative_path"]) for r in rows)
+        if not resolve_path(root, rel).exists()
+    ]
+    if not stale:
+        return
+    with get_db() as conn:
+        for file_id in stale:
+            conn.execute(
+                "UPDATE files SET index_status='stale', "
+                "status_reason='missing at folder root' WHERE id=?",
+                (file_id,),
+            )
+    logger.info("marked %d file(s) stale under %s", len(stale), folder)
 
 
 def start_observer(folder: str, event_queue: queue.Queue) -> Observer:
@@ -96,7 +123,6 @@ def update_folder_status(folder: str) -> None:
 
     from .db import get_db
 
-    root = str(Path(folder).resolve())
     with get_db() as conn:
         row = conn.execute(
             "SELECT id FROM connected_folders WHERE path = ?", (folder,)
@@ -105,9 +131,9 @@ def update_folder_status(folder: str) -> None:
             return
         folder_id = row["id"]
         stats = conn.execute(
-            "SELECT index_status, COUNT(*) AS n FROM files WHERE path LIKE ? || '%' "
-            "GROUP BY index_status",
-            (root,),
+            "SELECT index_status, COUNT(*) AS n FROM files "
+            "WHERE folder_id = ? GROUP BY index_status",
+            (folder_id,),
         ).fetchall()
     total = sum(s["n"] for s in stats)
     if total == 0:
@@ -126,16 +152,28 @@ def update_folder_status(folder: str) -> None:
 
 
 def update_folder_for_path(path: str) -> None:
+    from memoryos_shared.vault_layout import FolderRoot, attribute
+
     from .db import get_db
 
-    root = str(Path(path).resolve())
     with get_db() as conn:
-        rows = conn.execute("SELECT path FROM connected_folders").fetchall()
-    folders = [r["path"] for r in rows]
-    best = max(
-        (f for f in folders if root.startswith(f)),
-        key=len,
-        default=None,
-    )
-    if best is not None:
-        update_folder_status(best)
+        roots = [
+            FolderRoot(id=row["id"], path=row["path"])
+            for row in conn.execute("SELECT id, path FROM connected_folders").fetchall()
+        ]
+    attr = attribute(str(Path(path).resolve()), roots)
+    if attr is not None:
+        update_folder_status_by_id(attr[0])
+
+
+def update_folder_status_by_id(folder_id: int) -> None:
+    from datetime import datetime, timezone
+
+    from .db import get_db
+
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT path FROM connected_folders WHERE id = ?", (folder_id,)
+        ).fetchone()
+    if row is not None:
+        update_folder_status(row["path"])

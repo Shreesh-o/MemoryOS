@@ -4,7 +4,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from memoryos_shared.embed import get_embedder
+from memoryos_shared.locations import current
 from memoryos_shared.qdrant_store import get_store
+from memoryos_shared.vault_layout import FolderRoot, attribute
 
 from .chunking import chunk_sections
 from .config import CHUNK_OVERLAP_TOKENS, CHUNK_TARGET_TOKENS, MAX_FILE_SIZE_BYTES, TABLE_ROW_SAMPLE
@@ -19,6 +21,20 @@ _TEXT_ASSUMED_EXTS = TEXT_EXTS | CODE_EXTS
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _folder_roots(conn) -> list[FolderRoot]:
+    return [
+        FolderRoot(id=row["id"], path=row["path"])
+        for row in conn.execute("SELECT id, path FROM connected_folders").fetchall()
+    ]
+
+
+def _locate(path: Path) -> tuple[int, str] | None:
+    """Attribute an absolute path to (folder_id, relative_path) via Locations."""
+    with get_db() as conn:
+        roots = _folder_roots(conn)
+    return attribute(path, roots)
 
 
 def sha256_file(path: Path) -> str:
@@ -36,8 +52,16 @@ def _is_binary(path: Path) -> bool:
 
 
 def _mark_skipped(path: Path, size: int, reason: str) -> int:
+    located = _locate(path)
+    if located is None:
+        logger.warning("skipping %s: outside every connected folder", path)
+        return -1
+    folder_id, relative_path = located
     with get_db() as conn:
-        row = conn.execute("SELECT id FROM files WHERE path = ?", (str(path),)).fetchone()
+        row = conn.execute(
+            "SELECT id FROM files WHERE folder_id = ? AND relative_path = ?",
+            (folder_id, relative_path),
+        ).fetchone()
         if row:
             file_id = row["id"]
             conn.execute(
@@ -47,9 +71,9 @@ def _mark_skipped(path: Path, size: int, reason: str) -> int:
             conn.execute("DELETE FROM chunks WHERE file_id = ?", (file_id,))
         else:
             cur = conn.execute(
-                "INSERT INTO files (path, filename, file_type, hash, size_bytes, created_at, index_status, status_reason) "
-                "VALUES (?, ?, ?, NULL, ?, ?, 'skipped', ?)",
-                (str(path), path.name, file_type_for(path), size, _now(), reason),
+                "INSERT INTO files (folder_id, relative_path, filename, file_type, hash, size_bytes, created_at, index_status, status_reason) "
+                "VALUES (?, ?, ?, ?, NULL, ?, ?, 'skipped', ?)",
+                (folder_id, relative_path, path.name, file_type_for(path), size, _now(), reason),
             )
             file_id = cur.lastrowid
     try:
@@ -69,6 +93,11 @@ def ingest_file(path: Path) -> str:
     stat = path.stat()
     ext = path.suffix.lower()
 
+    located = _locate(path)
+    if located is None:
+        return "ignored (outside connected folders)"
+    folder_id, relative_path = located
+
     skip_reason = None
     if stat.st_size > MAX_FILE_SIZE_BYTES:
         skip_reason = f"file exceeds the {MAX_FILE_SIZE_BYTES // (1024 * 1024)}MB ingestion limit"
@@ -84,10 +113,19 @@ def ingest_file(path: Path) -> str:
 
     with get_db() as conn:
         row = conn.execute(
-            "SELECT id, hash, index_status FROM files WHERE path = ?", (str(path),)
+            "SELECT id, hash, index_status FROM files WHERE folder_id = ? AND relative_path = ?",
+            (folder_id, relative_path),
         ).fetchone()
-        if row and row["hash"] == file_hash and row["index_status"] == "indexed":
-            return "unchanged"
+        if row and row["hash"] == file_hash:
+            if row["index_status"] == "indexed":
+                return "unchanged"
+            if row["index_status"] == "stale":
+                # Reappeared under a re-pointed folder root — restore in place.
+                conn.execute(
+                    "UPDATE files SET index_status='indexed', status_reason=NULL WHERE id=?",
+                    (row["id"],),
+                )
+                return "restored"
         if row:
             file_id = row["id"]
             conn.execute(
@@ -96,9 +134,9 @@ def ingest_file(path: Path) -> str:
             )
         else:
             cur = conn.execute(
-                "INSERT INTO files (path, filename, file_type, hash, size_bytes, created_at, modified_at, index_status) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'indexing')",
-                (str(path), path.name, file_type_for(path), file_hash, stat.st_size, _now(), _now()),
+                "INSERT INTO files (folder_id, relative_path, filename, file_type, hash, size_bytes, created_at, modified_at, index_status) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'indexing')",
+                (folder_id, relative_path, path.name, file_type_for(path), file_hash, stat.st_size, _now(), _now()),
             )
             file_id = cur.lastrowid
         conn.execute("DELETE FROM chunks WHERE file_id = ?", (file_id,))
@@ -131,7 +169,6 @@ def ingest_file(path: Path) -> str:
                         "payload": {
                             "file_id": file_id,
                             "chunk_id": chunk_id,
-                            "path": str(path),
                             "filename": path.name,
                             "position": i,
                             "page_number": chunk.page,
@@ -183,8 +220,15 @@ def ingest_file(path: Path) -> str:
 
 def delete_file(path: Path) -> None:
     path = path.resolve()
+    located = _locate(path)
+    if located is None:
+        return
+    folder_id, relative_path = located
     with get_db() as conn:
-        row = conn.execute("SELECT id FROM files WHERE path = ?", (str(path),)).fetchone()
+        row = conn.execute(
+            "SELECT id FROM files WHERE folder_id = ? AND relative_path = ?",
+            (folder_id, relative_path),
+        ).fetchone()
         if row is None:
             return
         file_id = row["id"]

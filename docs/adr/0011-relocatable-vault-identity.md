@@ -1,0 +1,15 @@
+# Relocatable Vault identity: folder-relative paths
+
+Files were stored with their full original absolute path — in `files.path`, in the `connected_folders` prefix used for attribution, and in Qdrant payloads — so moving the app or a Connected folder silently orphaned the entire index. This refines ADR-0001: the Connected-folder concept and longest-prefix attribution semantics stand; what changes is what's stored and where resolution lives.
+
+**Storage:** `files` identity is `(folder_id, relative_path)` — POSIX-separated, relative to the Connected folder root, `UNIQUE(folder_id, relative_path)`. The absolute `path` column is gone; `connected_folders.path` remains the single machine-local absolute root. `folder_id` is nullable: NULL marks rows belonging to no Connected folder (migration orphans), always paired with a stale status. Qdrant payloads drop the `path` key (nothing read it for display; the server joins SQLite by chunk id) and keep `filename`.
+
+**The Vault-layout module** (in shared) owns the format: attribution (longest-prefix, replacing the two duplicated implementations in the App server and Indexing worker), root+relative resolution, and the one-time migration. A one-time startup pass rewrites legacy rows in place — chunk ids, tags, relations, and chat citations survive untouched; rows matching no folder keep their last-known location with `index_status='stale'` and reason "vault folder not connected".
+
+**Relocation** is a first-class operation: updating a Connected folder's root preserves every file id (and therefore tags, relations, citations). The Indexing worker's sync notices the new root, swaps its watcher, and rescans; hash-matching means unchanged files are not re-ingested. Files missing at the new root are marked `stale` ("missing at folder root") rather than deleted — a mistaken re-point is recoverable by re-pointing back, which flips rows to indexed again. Watchdog delete events (a file visibly deleted while watched) still remove rows, as today. Scan-time pruning now stale-marks missing files instead of deleting them — strictly more recoverable than the old behavior.
+
+**Display:** the UI shows folder-relative paths (e.g. `Cloud Computing/Unit 1.pdf`), which stay honest under relocation; the Folders view shows where roots live.
+
+_Considered options:_ wipe-and-reindex migration (rejected — loses file ids, so tags and relations dangle, and re-embeds for no benefit); keeping `path` as a maintained cache column (rejected — a cached absolute path is the bug being removed); content-hash identity to survive cross-folder moves (deferred — a much larger design, not needed yet); stale-marking at scan time in general (adopted — see above, strictly more recoverable).
+
+_Consequences:_ copying `data/` plus the vault to another machine and re-pointing roots works as an emergent property — nothing absolute remains outside `connected_folders.path`; formal export/import tooling waits for a real second machine. Cross-folder file moves remain delete + re-ingest. Ad-hoc DB readers must use the Vault-layout module to compute locations.

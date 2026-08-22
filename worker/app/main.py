@@ -13,7 +13,7 @@ from .ingest import delete_file, ingest_file
 from .watch import (
     full_scan,
     is_ignored,
-    prune_deleted,
+    mark_missing_files_stale,
     start_observer,
     update_folder_for_path,
     update_folder_status,
@@ -86,7 +86,7 @@ def main() -> None:
                 logger.warning("connected folder missing: %s", folder)
                 continue
             full_scan(folder, event_queue)
-            prune_deleted(folder, event_queue)
+            mark_missing_files_stale(folder)
             if watch:
                 observers[folder] = start_observer(folder, event_queue)
             started.add(folder)

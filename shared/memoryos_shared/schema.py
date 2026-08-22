@@ -1,10 +1,22 @@
 import sqlite3
 from pathlib import Path
 
+from .vault_layout import migrate_legacy_paths
+
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS connected_folders (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    path           TEXT NOT NULL UNIQUE,
+    created_at     TEXT NOT NULL,
+    index_status   TEXT NOT NULL DEFAULT 'queued',
+    index_progress REAL NOT NULL DEFAULT 0,
+    last_indexed   TEXT
+);
+
 CREATE TABLE IF NOT EXISTS files (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    path          TEXT NOT NULL UNIQUE,
+    folder_id     INTEGER REFERENCES connected_folders(id),
+    relative_path TEXT NOT NULL,
     filename      TEXT NOT NULL,
     file_type     TEXT NOT NULL,
     hash          TEXT,
@@ -13,7 +25,8 @@ CREATE TABLE IF NOT EXISTS files (
     modified_at   TEXT,
     indexed_at    TEXT,
     index_status  TEXT NOT NULL DEFAULT 'queued',
-    status_reason TEXT
+    status_reason TEXT,
+    UNIQUE (folder_id, relative_path)
 );
 
 CREATE TABLE IF NOT EXISTS chunks (
@@ -88,15 +101,6 @@ CREATE TABLE IF NOT EXISTS chat_history (
     created_at       TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS connected_folders (
-    id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    path           TEXT NOT NULL UNIQUE,
-    created_at     TEXT NOT NULL,
-    index_status   TEXT NOT NULL DEFAULT 'queued',
-    index_progress REAL NOT NULL DEFAULT 0,
-    last_indexed   TEXT
-);
-
 CREATE INDEX IF NOT EXISTS idx_files_status ON files(index_status);
 CREATE INDEX IF NOT EXISTS idx_chunks_file ON chunks(file_id);
 CREATE INDEX IF NOT EXISTS idx_file_tags_tag ON file_tags(tag_id);
@@ -115,6 +119,15 @@ def connect(db_path: str | Path, data_dir: str | Path | None = None) -> sqlite3.
 
 def ensure_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    orphans = migrate_legacy_paths(conn)
+    if orphans:
+        import logging
+
+        logging.getLogger(__name__).warning(
+            "vault-path migration: %d file row(s) under no connected folder marked stale",
+            orphans,
+        )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_files_folder ON files(folder_id)")
     columns = {row[1] for row in conn.execute("PRAGMA table_info(chunks)")}
     if "section" not in columns:
         conn.execute("ALTER TABLE chunks ADD COLUMN section TEXT")

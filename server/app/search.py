@@ -1,11 +1,11 @@
 import os
 import re
 import sqlite3
-from pathlib import Path
 from typing import Any
 
 from memoryos_shared.embed import get_embedder
 from memoryos_shared.qdrant_store import get_store
+from memoryos_shared.vault_layout import display_folder
 
 RRF_K = 60
 GATE_VECTOR_MIN = float(os.environ.get("MEMORYOS_GATE_VECTOR_MIN", "0.45"))
@@ -38,7 +38,7 @@ def _run_fts(conn, fts: str, top_k: int) -> list[sqlite3.Row]:
         """
         SELECT f.id AS file_id,
                f.filename,
-               f.path,
+               f.relative_path,
                c.id AS chunk_id,
                c.content,
                c.page_number,
@@ -96,7 +96,7 @@ def _fetch_chunks(conn, chunk_ids: list[int]) -> dict[int, sqlite3.Row]:
     rows = conn.execute(
         f"""
         SELECT c.id AS chunk_id, c.content, c.page_number, c.section,
-               f.id AS file_id, f.filename, f.path
+               f.id AS file_id, f.filename, f.relative_path
         FROM chunks c JOIN files f ON f.id = c.file_id
         WHERE c.id IN ({placeholders})
         """,
@@ -164,7 +164,7 @@ def hybrid_search(conn, q: str, top_k: int = 8) -> tuple[list[dict[str, Any]], d
                 "fileId": str(file_id),
                 "chunkId": str(chunk_id),
                 "filename": row["filename"],
-                "folder": str(Path(row["path"]).parent),
+                "folder": display_folder(row["relative_path"]),
                 "content": row["content"],
                 "page_number": row["page_number"],
                 "section": row["section"],

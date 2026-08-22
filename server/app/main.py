@@ -75,17 +75,6 @@ def human_size(size_bytes) -> str:
     return "—"
 
 
-def folder_id_for(conn: sqlite3.Connection, path: str) -> str:
-    folders = conn.execute("SELECT id, path FROM connected_folders").fetchall()
-    best = None
-    best_len = -1
-    for row in folders:
-        if path.startswith(row["path"]) and len(row["path"]) > best_len:
-            best = row["id"]
-            best_len = len(row["path"])
-    return str(best) if best is not None else ""
-
-
 def file_tags(conn: sqlite3.Connection, file_id: int) -> list[str]:
     rows = conn.execute(
         "SELECT t.id FROM file_tags ft JOIN tags t ON t.id = ft.tag_id "
@@ -143,14 +132,14 @@ def list_files(
             FileOut(
                 id=str(row["id"]),
                 name=row["filename"],
-                path=row["path"],
+                path=row["relative_path"],
                 type=row["file_type"],
                 size=human_size(row["size_bytes"]),
                 modified=row["modified_at"] or row["created_at"],
                 status=row["index_status"],
                 chunks=chunks,
                 tags=file_tags(conn, row["id"]),
-                folderId=folder_id_for(conn, row["path"]),
+                folderId=str(row["folder_id"]) if row["folder_id"] is not None else "",
                 snippet=file_snippet(conn, row["id"]),
                 statusReason=row["status_reason"],
             )
@@ -202,9 +191,9 @@ def list_folders(conn: sqlite3.Connection = Depends(db)):
             """
             SELECT COUNT(*) AS file_count,
                    COALESCE(SUM((SELECT COUNT(*) FROM chunks WHERE file_id = f.id)), 0) AS chunk_count
-            FROM files f WHERE f.path LIKE ? || '%'
+            FROM files f WHERE f.folder_id = ?
             """,
-            (row["path"],),
+            (int(row["id"]),),
         ).fetchone()
         out.append(
             ConnectedFolderOut(
@@ -246,6 +235,57 @@ def create_folder(
         indexProgress=0.0,
         status="queued",
         lastIndexed="not yet",
+    )
+
+
+@app.patch("/folders/{folder_id}", response_model=ConnectedFolderOut)
+def relocate_folder(
+    folder_id: int,
+    body: FolderCreate,
+    conn: sqlite3.Connection = Depends(db),
+):
+    """Re-point a Connected folder's root (ADR-0011).
+
+    Identity is (folder, relative path), so every file id — and with it tags,
+    relations, and citations — survives. The Indexing worker notices the new
+    root on its next sync, swaps its watcher, and rescans; unchanged files
+    are not re-ingested, files missing at the new root become stale.
+    """
+    new_root = body.path.strip().rstrip("/")
+    if not new_root:
+        raise HTTPException(422, "path must not be empty")
+    row = conn.execute(
+        "SELECT * FROM connected_folders WHERE id = ?", (folder_id,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, f"folder {folder_id} not found")
+    clash = conn.execute(
+        "SELECT id FROM connected_folders WHERE path = ? AND id != ?",
+        (new_root, folder_id),
+    ).fetchone()
+    if clash:
+        raise HTTPException(409, f"folder already connected: {new_root}")
+    conn.execute(
+        "UPDATE connected_folders SET path = ?, index_status = 'queued', "
+        "index_progress = 0 WHERE id = ?",
+        (new_root, folder_id),
+    )
+    stats = conn.execute(
+        """
+        SELECT COUNT(*) AS file_count,
+               COALESCE(SUM((SELECT COUNT(*) FROM chunks WHERE file_id = f.id)), 0) AS chunk_count
+        FROM files f WHERE f.folder_id = ?
+        """,
+        (folder_id,),
+    ).fetchone()
+    return ConnectedFolderOut(
+        id=str(folder_id),
+        path=new_root,
+        fileCount=stats["file_count"],
+        chunkCount=stats["chunk_count"],
+        indexProgress=0.0,
+        status="queued",
+        lastIndexed=row["last_indexed"] or "not yet",
     )
 
 
