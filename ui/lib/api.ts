@@ -8,6 +8,7 @@ import type {
   SettingsInfo,
   Tag,
   TagSuggestion,
+  DiagnosticsInfo,
 } from "@/lib/types";
 import { formatModified } from "@/lib/format";
 
@@ -155,4 +156,7 @@ export async function dismissSuggestion(
     `/tags/suggestions/${fileId}/${tagId}`,
     { method: "DELETE" },
   );
+}
+export async function fetchDiagnostics(): Promise<DiagnosticsInfo> {
+  return request<DiagnosticsInfo>("/diagnostics");
 }

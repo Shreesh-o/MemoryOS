@@ -31,3 +31,5 @@ desktop.ini
 .vscode/
 *.swp
 *.swo
+# --- Tauri build artifacts (target exists on disk from the demo-shell branch) ---
+ui/src-tauri/target/

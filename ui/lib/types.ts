@@ -2,7 +2,13 @@ export type FileType = "md" | "pdf" | "docx" | "code" | "web" | "image";
 
 export type IndexStatus = "indexed" | "indexing" | "queued" | "failed" | "skipped" | "stale";
 
-export type View = "ask" | "search" | "vault" | "folders" | "settings";
+export type View =
+  | "ask"
+  | "search"
+  | "vault"
+  | "folders"
+  | "settings"
+  | "about";
 
 export interface Tag {
   id: string;
@@ -99,4 +105,12 @@ export interface SourceContext {
   location: string;
   excerpt: string;
   related: FileRecord[];
+}
+export interface DiagnosticsInfo {
+  appVersion: string;
+  vault: { files: number; indexed: number; skipped: number; failed: number; chunks: number };
+  vector: { reachable: boolean; collection: string; points: number };
+  embedder: { backend: string; model: string; cacheDir: string };
+  storage: { dbSizeBytes: number };
+  llm: { provider: string; configured: boolean };
 }

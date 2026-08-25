@@ -120,3 +120,40 @@ class FolderCreate(BaseModel):
 
 class TagAttachRequest(BaseModel):
     tag: str
+
+class VaultStatsOut(BaseModel):
+    files: int
+    indexed: int
+    skipped: int
+    failed: int
+    chunks: int
+
+
+class VectorStatsOut(BaseModel):
+    reachable: bool
+    collection: str
+    points: int
+
+
+class EmbedderInfoOut(BaseModel):
+    backend: str
+    model: str
+    cacheDir: str
+
+
+class StorageOut(BaseModel):
+    dbSizeBytes: int
+
+
+class LlmStatusOut(BaseModel):
+    provider: str
+    configured: bool
+
+
+class DiagnosticsOut(BaseModel):
+    appVersion: str
+    vault: VaultStatsOut
+    vector: VectorStatsOut
+    embedder: EmbedderInfoOut
+    storage: StorageOut
+    llm: LlmStatusOut

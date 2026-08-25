@@ -6,6 +6,7 @@ import { useApi } from "@/lib/hooks";
 import {
   FolderIcon,
   GearIcon,
+  InfoIcon,
   SearchIcon,
   SparklesIcon,
   VaultIcon,
@@ -18,6 +19,7 @@ const navItems: { id: View; label: string; icon: typeof SearchIcon }[] = [
   { id: "vault", label: "Vault", icon: VaultIcon },
   { id: "folders", label: "Folders", icon: FolderIcon },
   { id: "settings", label: "Settings", icon: GearIcon },
+  { id: "about", label: "About", icon: InfoIcon },
 ];
 
 export function Sidebar({

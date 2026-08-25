@@ -1,5 +1,7 @@
 import os
 
+APP_VERSION = "0.1.0"
+
 CORS_ORIGINS = [
     o.strip()
     for o in os.environ.get(

@@ -75,7 +75,7 @@ export function AskView({
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-w-0 flex-1 flex-col">
       <header className="border-b border-border px-8 py-5">
         <div className="flex items-center gap-2 text-xs font-medium text-accent">
           <SparklesIcon className="h-3.5 w-3.5" />

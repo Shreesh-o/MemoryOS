@@ -1,4 +1,5 @@
 import json
+import os
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -6,10 +7,10 @@ from datetime import datetime, timezone
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from memoryos_shared.locations import configure, resolve
+from memoryos_shared.locations import configure, current, resolve
 
 from .categorize import suggest_tags
-from .config import CORS_ORIGINS, DEFAULT_TOP_K
+from .config import APP_VERSION, CORS_ORIGINS, DEFAULT_TOP_K
 from .db import get_db, init_db
 from .llm import LLMError, generate_answer, generation_ready, summarize_file
 from .relations import related_files
@@ -20,6 +21,12 @@ from .schemas import (
     ConnectedFolderOut,
     FileOut,
     FolderCreate,
+    DiagnosticsOut,
+    EmbedderInfoOut,
+    LlmStatusOut,
+    StorageOut,
+    VaultStatsOut,
+    VectorStatsOut,
     RelatedFileOut,
     SearchResultOut,
     SettingsOut,
@@ -36,6 +43,7 @@ from .settings_store import (
     DEFAULT_PROVIDER,
     clear_api_key,
     get_api_key,
+    load_settings,
     masked_key,
     save_settings,
 )
@@ -350,6 +358,60 @@ def get_related(
     if conn.execute("SELECT id FROM files WHERE id = ?", (file_id,)).fetchone() is None:
         raise HTTPException(404, f"file {file_id} not found")
     return [RelatedFileOut(**r) for r in related_files(conn, file_id)]
+
+
+@app.get("/diagnostics", response_model=DiagnosticsOut)
+def get_diagnostics(conn: sqlite3.Connection = Depends(db)):
+    """Read-only system and index diagnostics for the About page."""
+    from memoryos_shared.embed import DEFAULT_MODEL
+    from memoryos_shared.qdrant_store import get_store
+
+    status_counts = {
+        row["index_status"]: row["n"]
+        for row in conn.execute(
+            "SELECT index_status, COUNT(*) AS n FROM files GROUP BY index_status"
+        ).fetchall()
+    }
+    chunks = conn.execute("SELECT COUNT(*) AS n FROM chunks").fetchone()["n"]
+
+    vector = {"reachable": False, "collection": "", "points": 0}
+    try:
+        store = get_store()
+        info = store.client.get_collection(store.collection)
+        vector = {
+            "reachable": True,
+            "collection": store.collection,
+            "points": info.points_count or 0,
+        }
+    except Exception:
+        pass
+
+    db_path = current().db_path
+    settings = load_settings()
+
+    return DiagnosticsOut(
+        appVersion=APP_VERSION,
+        vault=VaultStatsOut(
+            files=sum(status_counts.values()),
+            indexed=status_counts.get("indexed", 0),
+            skipped=status_counts.get("skipped", 0),
+            failed=status_counts.get("failed", 0),
+            chunks=chunks,
+        ),
+        vector=VectorStatsOut(**vector),
+        embedder=EmbedderInfoOut(
+            backend=os.environ.get("MEMORYOS_EMBEDDER", "sentence-transformers"),
+            model=DEFAULT_MODEL,
+            cacheDir=str(current().model_cache),
+        ),
+        storage=StorageOut(
+            dbSizeBytes=db_path.stat().st_size if db_path.exists() else 0
+        ),
+        llm=LlmStatusOut(
+            provider=settings.get("provider", DEFAULT_PROVIDER),
+            configured=get_api_key() is not None,
+        ),
+    )
 
 
 @app.post("/tags/suggest", response_model=SuggestTagsOut)

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Citation, View } from "@/lib/types";
+import { AboutView } from "@/components/AboutView";
 import { AskView } from "@/components/AskView";
 import { FoldersView } from "@/components/FoldersView";
 import { SearchView } from "@/components/SearchView";
@@ -25,6 +26,7 @@ export default function Home() {
         {view === "vault" && <VaultView onOpenSource={setSource} />}
         {view === "folders" && <FoldersView />}
         {view === "settings" && <SettingsView />}
+        {view === "about" && <AboutView />}
       </main>
       <SourceDrawer
         citation={source}
